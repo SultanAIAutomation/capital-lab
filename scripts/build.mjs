@@ -18,8 +18,9 @@ const write = (p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const AR = /[؀-ۿ]/;
-// نفس نمط iso() في docs/build_pdf_reference.py
-const LATIN = "[A-Za-zΔ][A-Za-zΔ0-9&'’ .,/\\-]*[A-Za-z0-9]";
+// نمط iso() في docs/build_pdf_reference.py، مع رموز المعادلة (= + − ÷ ×) حتى تبقى
+// معادلة إنجليزية داخل جملة عربية عزلاً واحداً لا كلمات يقلبها اتجاه السطر
+const LATIN = "[A-Za-zΔ][A-Za-zΔ0-9&'’ .,/\\-=+−÷×]*[A-Za-z0-9]";
 // رقم بأقواس متوازنة فقط، حتى لا يدخل قوس عربي في العزل اللاتيني
 // والإشارة الملاصقة للرقم (+120,000 أو −120,000) داخل العزل حتى لا تنتقل إلى الجهة الأخرى
 const NUM = '\\(\\d+(?:[.,]\\d+)*%?\\)|[+−]?\\d+(?:[.,]\\d+)*%?';
@@ -90,6 +91,24 @@ const TAGS = {
   'اشرحها': ['lab-block lab-explain', 'اشرحها بكلماتك'],
 };
 
+// مستويات متعددة (مفتاح results اختياري): جدول نتائج بهوامشها، والأخيرة هي النتيجة الرئيسية
+function renderCalcResults(calc) {
+  const marginBase = (r) => calc.fields.find((f) => f.id === r.marginOf)?.label ?? '';
+  const rows = calc.results.map((r, i) => `
+    <tr class="calc-level${i === calc.results.length - 1 ? ' is-key' : ''}" data-result="${esc(r.id)}">
+      <th scope="row">${esc(r.label)}${r.en ? ` <span class="calc-en">${esc(r.en)}</span>` : ''}</th>
+      <td class="num"><output class="calc-out num" data-out="${esc(r.id)}"></output></td>
+      <td class="num"><span class="calc-margin num" data-margin="${esc(r.id)}"></span></td>
+    </tr>`).join('');
+  return `<div class="calc-results" aria-live="polite">
+    <div class="table-wrap"><table class="lab-table calc-table">
+      <thead><tr><th scope="col">المستوى</th><th scope="col" class="num">المبلغ</th><th scope="col" class="num" title="من ${esc(marginBase(calc.results[0]))}">الهامش</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="calc-result-why"></p>
+  </div>`;
+}
+
 function renderCalc(calc) {
   const rows = calc.fields.map((f) => `
       <div class="calc-row" data-field="${esc(f.id)}">
@@ -103,11 +122,11 @@ function renderCalc(calc) {
   <h3 id="calc-title">${esc(calc.title)}</h3>
   <p>${esc(calc.intro ?? '')}</p>
   <div class="calc-rows">${rows}</div>
-  <div class="calc-result" aria-live="polite">
+  ${calc.results ? renderCalcResults(calc) : `<div class="calc-result" aria-live="polite">
     <span class="calc-result-label">${esc(calc.resultLabel)} <span class="calc-en">${esc(calc.resultEn)}</span> =</span>
     <output class="calc-out num" for="${calc.fields.map((f) => 'calc-' + f.id).join(' ')}"></output>
     <p class="calc-result-why"></p>
-  </div>
+  </div>`}
   <button type="button" class="btn-secondary calc-reset">أعد أرقام المثال</button>
 </section>`;
 }

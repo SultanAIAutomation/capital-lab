@@ -1,5 +1,5 @@
 // مختبر رأس المال والقرار: الحفظ والتقدّم والتفاعل. بلا إطار عمل.
-import { parseNum, compute, fmt } from './calc.js';
+import { parseNum, compute, computeResults, fmt, fmtPct } from './calc.js';
 
 const KEY = 'capital-lab:v1';
 const TASK_KEYS = ['learn', 'practice', 'apply', 'review'];
@@ -247,10 +247,23 @@ function initCalc(root) {
       eff.textContent = (effect > 0 ? '+' : effect < 0 ? '−' : '') + Math.abs(effect).toLocaleString('en-US');
       why.append(eff, ' ', msg);
     }
-    const total = compute(cfg.fields, values);
-    out.textContent = fmt(total);
-    out.classList.toggle('loss', total < 0);
-    out.classList.toggle('gain', total > 0);
+    let total = compute(cfg.fields, values);
+    if (cfg.results) {
+      // مستويات متعددة: كل مستوى بقيمته وهامشه، والأخير هو النتيجة الرئيسية
+      const res = computeResults(cfg.results, values);
+      for (const r of res) {
+        const o = $(`[data-out="${r.id}"]`, root), m = $(`[data-margin="${r.id}"]`, root);
+        o.textContent = fmt(r.value);
+        o.classList.toggle('loss', r.value < 0);
+        m.textContent = fmtPct(r.margin);
+        m.classList.toggle('loss', r.margin !== null && r.margin < 0);
+      }
+      total = res.at(-1).value;
+    } else {
+      out.textContent = fmt(total);
+      out.classList.toggle('loss', total < 0);
+      out.classList.toggle('gain', total > 0);
+    }
     outWhy.textContent = total < 0 ? cfg.resultNegative : total > 0 ? cfg.resultPositive : '';
   };
 

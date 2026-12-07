@@ -158,6 +158,14 @@ a.unit-card:hover { background: var(--concept-bg); }
 .calc-result-label { font-weight: 700; }
 .calc-out { font-size: 24px; line-height: 34px; font-weight: 600; }
 .calc-result-why { flex-basis: 100%; margin: 0; }
+.calc-results { margin-bottom: var(--space-4); }
+.calc-results .calc-result-why { margin-top: var(--space-2); }
+.calc-table th[scope="row"] { color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--line); text-align: right; min-width: 7em; }
+.calc-table th[scope="row"] .calc-en { display: block; line-height: 20px; }
+.calc-table td, .calc-table thead th { padding-inline: var(--space-2); }
+.calc-table .calc-out { font-size: 16px; line-height: 26px; }
+.calc-table tr.is-key th, .calc-table tr.is-key td { background: var(--mark); font-weight: 700; }
+.calc-table tr.is-key .calc-out { font-size: 20px; }
 
 /* المهام والتقييم */
 .unit-tasks { background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-6); margin-top: var(--space-12); }

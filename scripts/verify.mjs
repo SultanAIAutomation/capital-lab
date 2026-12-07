@@ -79,25 +79,48 @@ for (const f of mdFiles) {
   check(`الوحدة ${id}: العرض ${hasDeck ? 'رابط تنزيل' : '«العرض قريباً» بلا رابط مكسور'}`,
     hasDeck ? html.includes(`href="deck-${id}.pdf"`) : html.includes('العرض قريباً') && !html.includes(`deck-${id}.pdf`));
 
+  // كتل الدرس الملونة: عددها في الصفحة = عددها في الملف
+  const KINDS = [['مفهوم', /class="lab-block lab-concept"/g], ['معادلة', /class="lab-formula"/g], ['مثال', /class="lab-block lab-example"/g], ['خطأ', /class="lab-block lab-mistake"/g]];
+  const blockCounts = KINDS.map(([k, re]) => [k, count(md, new RegExp(`^::: ${k} \\|`, 'gm')), count(html, re)]);
+  check(`الوحدة ${id}: الكتل الملونة (${blockCounts.map(([k, a]) => `${k} ${a}`).join('، ')})`, blockCounts.every(([, a, b]) => a === b), JSON.stringify(blockCounts));
+
   // 5) التفاعل
   const qCount = count(html, /class="ex-q"/g);
   const exAns = count(md.split(/^### إجابات التمرين/m)[1]?.split(/^### /m)[0] ?? '', /^\d+\. /gm);
   check(`الوحدة ${id}: ${qCount} أسئلة تمرين، لكل منها إجابة مخفية (${exAns})`, qCount > 0 && qCount === exAns && count(html, /class="ex-solution" hidden/g) === qCount);
-  check(`الوحدة ${id}: حالة القرار بخيارات ${count(html, /name="decision"/g)} وتبرير إلزامي وتحليل مخفي`,
-    count(html, /name="decision"/g) >= 2 && html.includes('id="dec-why"') && html.includes('class="dec-analysis" hidden'));
+  check(`الوحدة ${id}: حالة القرار بخيارات ${count(html, /name="decision"/g)} وتبرير إلزامي (15 حرفاً) وتحليل مخفي`,
+    count(html, /name="decision"/g) >= 2 && html.includes('id="dec-why"') && html.includes('class="dec-analysis" hidden') && textOf(html).includes('15 حرفاً على الأقل'));
+  const hasCalc = fs.existsSync(path.join(ROOT, 'content/units', `${id}.calc.json`));
+  check(`الوحدة ${id}: الحاسبة ${hasCalc ? 'معروضة' : 'غير مطلوبة'}`, !hasCalc || count(html, /class="lab-block calc"/g) === 1);
   check(`الوحدة ${id}: «اشرحها» بحقل وزر نسخ`, html.includes('id="explain-text"') && html.includes('explain-copy'));
   check(`الوحدة ${id}: 4 مهام وتقييم 1–5`, count(html, /data-task=/g) === 4 && count(html, /name="rating"/g) === 5);
 }
 
-// 6) الحاسبة
-const { compute, fmt, parseNum } = await import(pathToFileURL(path.join(DIST, 'assets/calc.js')).href);
-const cfg = JSON.parse(read(path.join(ROOT, 'content/units/01.calc.json')));
-const values = Object.fromEntries(cfg.fields.map((f) => [f.id, f.value]));
-const total = compute(cfg.fields, values);
-check(`الحاسبة: ${cfg.fields.map((f) => f.value.toLocaleString('en-US')).join(' / ')} ← ${fmt(total)}`, total === -160000 && fmt(total) === '(160,000)');
+// 6) الحاسبات: كل ملف NN.calc.json بقيمه الافتراضية يعطي نتائج المثال المحلول
+const { compute, computeResults, fmt, fmtPct, parseNum } = await import(pathToFileURL(path.join(DIST, 'assets/calc.js')).href);
+const EXPECT = {
+  '01': { total: '(160,000)' },
+  '02': { gross: ['4,260,000', '19.8%'], ebit: ['829,600', '3.9%'], ebitda: ['1,129,600', '5.2%'], net: ['519,600', '2.4%'] },
+};
+for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
+  const id = f.slice(0, 2);
+  const cfg = JSON.parse(read(path.join(ROOT, 'content/units', f)));
+  const values = Object.fromEntries(cfg.fields.map((x) => [x.id, x.value]));
+  const exp = EXPECT[id];
+  check(`الحاسبة ${id}: لها نتائج متوقعة في الفحص`, !!exp);
+  if (!exp) continue;
+  if (cfg.results) {
+    const got = Object.fromEntries(computeResults(cfg.results, values).map((r) => [r.id, [fmt(r.value), fmtPct(r.margin)]]));
+    const shown = Object.entries(exp).map(([k, [v, m]]) => `${cfg.results.find((r) => r.id === k)?.label} ${v} (${m})`).join('، ');
+    check(`الحاسبة ${id}: ${shown}`, Object.entries(exp).every(([k, e]) => got[k]?.[0] === e[0] && got[k]?.[1] === e[1]), JSON.stringify(got));
+  } else {
+    const total = fmt(compute(cfg.fields, values));
+    check(`الحاسبة ${id}: ${cfg.fields.map((x) => x.value.toLocaleString('en-US')).join(' / ')} ← ${total}`, total === exp.total, total);
+  }
+  const unitHtml = read(path.join(DIST, 'units', id, 'index.html'));
+  check(`الحاسبة ${id}: معبأة بأرقام المثال`, cfg.fields.every((x) => unitHtml.includes(`value="${x.value.toLocaleString('en-US')}"`)));
+}
 check('الحاسبة: قراءة "300,000" و "(5,000)" و "-5,000"', parseNum('300,000') === 300000 && parseNum('(5,000)') === -5000 && parseNum('-5,000') === -5000);
-const unitHtml = read(path.join(DIST, 'units/01/index.html'));
-check('الحاسبة: معبأة بأرقام المثال', cfg.fields.every((f) => unitHtml.includes(`value="${f.value.toLocaleString('en-US')}"`)));
 
 // 7) الرئيسية
 const home = read(path.join(DIST, 'index.html'));
@@ -118,14 +141,15 @@ const usedVars = new Set([...(siteCss + read(path.join(ROOT, 'design/lesson-bloc
 const undef = [...usedVars].filter((v) => !tokensCss.includes(`--${v}:`));
 check('كل متغير مستخدم معرّف في tokens.css', undef.length === 0, undef.join('، '));
 
-// 9) البناء عام: ملف 02.md جديد يُنتج صفحته دون تعديل الكود
+// 9) البناء عام: ملف وحدة جديد (أول رقم غير مستخدم) يُنتج صفحته دون تعديل الكود
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'capital-lab-'));
 fs.cpSync(path.join(ROOT, 'content'), path.join(tmp, 'content'), { recursive: true });
-fs.writeFileSync(path.join(tmp, 'content/units/02.md'),
-  read(path.join(ROOT, 'content/units/01.md')).replace(/^# .*$/m, '# الوحدة 2: الربحية'));
+const freeId = metaUnits.map((m) => m.id).find((i) => !mdFiles.includes(`${i}.md`));
+fs.writeFileSync(path.join(tmp, 'content/units', `${freeId}.md`),
+  read(path.join(ROOT, 'content/units/01.md')).replace(/^# .*$/m, `# الوحدة ${Number(freeId)}: اختبار`));
 execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), `--content=${path.join(tmp, 'content')}`, `--public=${path.join(ROOT, 'public')}`, `--out=${path.join(tmp, 'dist')}`], { stdio: 'pipe' });
-const p2 = path.join(tmp, 'dist/units/02/index.html');
-check('البناء عام: إضافة 02.md تنتج units/02/ وبطاقة مفتوحة', fs.existsSync(p2) && read(path.join(tmp, 'dist/index.html')).includes('href="units/02/"') && textOf(read(p2)).includes('الدرس PDF قريباً'));
+const p2 = path.join(tmp, 'dist/units', freeId, 'index.html');
+check(`البناء عام: إضافة ${freeId}.md تنتج units/${freeId}/ وبطاقة مفتوحة`, fs.existsSync(p2) && read(path.join(tmp, 'dist/index.html')).includes(`href="units/${freeId}/"`) && textOf(read(p2)).includes('الدرس PDF قريباً'));
 fs.rmSync(tmp, { recursive: true, force: true });
 
 console.log(failed ? `\n${failed} فحص فشل` : '\nكل الفحوص نجحت');

@@ -24,6 +24,29 @@ export function compute(fields, values) {
   }, 0);
 }
 
+/**
+ * مستويات متعددة (اختيارية في ملف الحاسبة): كل نتيجة مجموع حقول بإشاراتها في terms،
+ * وهامشها = النتيجة ÷ الحقل marginOf × 100. يعيد [{id, value, margin}] و margin = null إن كان المقام صفراً.
+ */
+export function computeResults(results, values) {
+  return results.map((r) => {
+    const value = Object.entries(r.terms).reduce((s, [id, sign]) => {
+      const v = values[id];
+      return s + sign * (Number.isFinite(v) ? v : 0);
+    }, 0);
+    const base = r.marginOf ? values[r.marginOf] : NaN;
+    const margin = Number.isFinite(base) && base !== 0 ? (value / base) * 100 : null;
+    return { id: r.id, value, margin };
+  });
+}
+
+/** نسبة بخانة عشرية واحدة: 19.8% ، والسالبة بين قوسين (2.4%). */
+export function fmtPct(p) {
+  if (p === null || !Number.isFinite(p)) return '—';
+  const s = Math.abs(p).toFixed(1) + '%';
+  return p < 0 && Math.abs(p) >= 0.05 ? `(${s})` : s;
+}
+
 /** تنسيق محاسبي: فاصلة الآلاف، والسالب بين قوسين. */
 export function fmt(n) {
   const s = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
