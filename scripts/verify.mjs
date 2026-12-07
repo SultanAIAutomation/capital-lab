@@ -42,10 +42,13 @@ for (const f of mdFiles) {
 
   // 2) كل نص في الملف موجود كما هو (بعد إزالة علامات Markdown)
   const skip = new Set(['## الإجابات والتحليل', '### إجابات التمرين', '### تحليل حالة القرار']);
+  // إحالات PDF مثل «(الإجابات في آخر الوثيقة.)»: تبقى في md وتُحذف من الموقع
+  const DOC_REF = /^\([^()]*آخر الوثيقة[^()]*\)$/;
+  const docRefs = md.split('\n').map((l) => l.trim()).filter((l) => DOC_REF.test(l));
   const fragments = [];
   for (const line of md.split('\n')) {
     const l = line.trim();
-    if (!l || l === ':::' || l === '---' || skip.has(l) || /^\|[-| ]+\|$/.test(l)) continue;
+    if (!l || l === ':::' || l === '---' || skip.has(l) || DOC_REF.test(l) || /^\|[-| ]+\|$/.test(l)) continue;
     const blk = /^::: (\S+) \| (.+)$/.exec(l);
     if (blk) { fragments.push(blk[2]); continue; }
     const clean = l.replace(/\*\*/g, '').replace(/^#+ /, '').replace(/^[-*] /, '').replace(/^\d+\. /, '');
@@ -54,6 +57,8 @@ for (const f of mdFiles) {
   }
   const lost = fragments.filter((fr) => !text.includes(fr.replace(/\s+/g, ' ')));
   check(`الوحدة ${id}: كل النصوص (${fragments.length} مقطعاً) معروضة كما هي`, lost.length === 0, lost.slice(0, 5).join('\n    '));
+  const shown = docRefs.filter((r) => text.includes(r));
+  check(`الوحدة ${id}: إحالات «آخر الوثيقة» (${docRefs.length}) باقية في md ومخفية من الموقع`, shown.length === 0, shown.join('، '));
 
   // 3) لا لاتيني غير معزول داخل جملة عربية، ولا رقم خارج خط Mono
   const body = bodyOf(html).replace(/<bdi[^>]*>[\s\S]*?<\/bdi>/g, '◊').replace(/<span class="num[^"]*">[^<]*<\/span>/g, '◊');

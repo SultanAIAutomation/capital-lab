@@ -74,6 +74,11 @@ function processTables(html) {
     });
 }
 
+// إحالة PDF مثل «(الإجابات في آخر الوثيقة.)»: الموقع يعرض الإجابات والتحليل في مكانها، فتُحذف من الموقع فقط.
+// تبقى في ملف md لأن PDF يحتاجها. عامة لكل الوحدات: أي فقرة كاملة بين قوسين تحيل إلى «آخر الوثيقة».
+const DOC_REF = /^\([^()]*آخر الوثيقة[^()]*\)$/;
+const dropDocRefs = (html) => html.replace(/<p>([^<]*)<\/p>\s*/g, (m, t) => (DOC_REF.test(t.trim()) ? '' : m));
+
 // ---------- الكتل ----------
 const TAGS = {
   'مفهوم': ['lab-block lab-concept', 'مفهوم'],
@@ -126,7 +131,7 @@ function renderBlock(kind, title, body, ctx) {
   }
 
   if (kind === 'تمرين') {
-    let h = md(body);
+    let h = dropDocRefs(md(body));
     const start = h.lastIndexOf('<ol');
     if (start !== -1) {
       const end = h.indexOf('</ol>', start);
@@ -156,7 +161,7 @@ function renderBlock(kind, title, body, ctx) {
   }
 
   if (kind === 'قرار') {
-    let h = md(body);
+    let h = dropDocRefs(md(body));
     h = h.replace(/<ul>\s*((?:<li><strong>[^<]{1,3}<\/strong>[\s\S]*?<\/li>\s*)+)<\/ul>/, (_, items) => {
       const opts = [...items.matchAll(/<li><strong>([^<]{1,3})<\/strong>([\s\S]*?)<\/li>/g)].map(([, letter, text]) => {
         const v = letter.replace(/[.\s]/g, '');
