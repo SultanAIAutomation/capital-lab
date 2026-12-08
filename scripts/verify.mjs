@@ -102,6 +102,7 @@ const EXPECT = {
   '01': { total: '(160,000)' },
   '02': { gross: ['4,260,000', '19.8%'], ebit: ['829,600', '3.9%'], ebitda: ['1,129,600', '5.2%'], net: ['519,600', '2.4%'] },
   '03': { ocf: ['(670,400)', '—'], change: ['(870,400)', '—'], cash: ['329,600', '—'], fcf: ['(1,570,400)', '—'] },
+  '04': { margin: ['2.4%', '—'], turnover: ['2.02', '—'], multiplier: ['3.21', '—'], roa: ['4.9%', '—'], roe: ['15.6%', '—'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
@@ -111,7 +112,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /
   check(`الحاسبة ${id}: لها نتائج متوقعة في الفحص`, !!exp);
   if (!exp) continue;
   if (cfg.results) {
-    const got = Object.fromEntries(computeResults(cfg.results, values).map((r) => [r.id, [fmt(r.value), fmtPct(r.margin)]]));
+    const got = Object.fromEntries(computeResults(cfg.results, values).map((r) => [r.id, [r.display, fmtPct(r.margin)]]));
     const shown = Object.entries(exp).map(([k, [v, m]]) => `${cfg.results.find((r) => r.id === k)?.label} ${v} (${m})`).join('، ');
     check(`الحاسبة ${id}: ${shown}`, Object.entries(exp).every(([k, e]) => got[k]?.[0] === e[0] && got[k]?.[1] === e[1]), JSON.stringify(got));
   } else {
@@ -120,6 +121,11 @@ for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /
   }
   const unitHtml = read(path.join(DIST, 'units', id, 'index.html'));
   check(`الحاسبة ${id}: معبأة بأرقام المثال`, cfg.fields.every((x) => unitHtml.includes(`value="${x.value.toLocaleString('en-US')}"`)));
+}
+{
+  const { fmtRatio } = await import(pathToFileURL(path.join(DIST, 'assets/calc.js')).href);
+  const r = computeResults([{ id: 'x', num: { a: 1 }, den: { b: 1 }, format: 'times' }], { a: 5, b: 0 });
+  check('الحاسبة: نسبة مقامها صفر تعرض شرطة، و fmtRatio تنسّق المرات والنسب', r[0].value === null && r[0].display === '—' && fmtRatio(2.015, 'times') === '2.02' && fmtRatio(15.6, 'pct') === '15.6%');
 }
 check('الحاسبة: قراءة "300,000" و "(5,000)" و "-5,000"', parseNum('300,000') === 300000 && parseNum('(5,000)') === -5000 && parseNum('-5,000') === -5000);
 

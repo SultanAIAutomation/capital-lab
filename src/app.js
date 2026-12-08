@@ -242,6 +242,7 @@ function initCalc(root) {
       const effect = f.sign * values[f.id];
       const msg = bad ? 'أدخل رقماً صحيحاً.' : values[f.id] > 0 ? f.up : values[f.id] < 0 ? f.down : f.zero;
       why.innerHTML = '';
+      if (f.sign === 0) { why.append(msg); continue; } // حقل مدخل لنسبة: لا يُجمع ولا يُطرح
       const eff = document.createElement('span');
       eff.className = 'num calc-effect' + (effect < 0 ? ' loss' : effect > 0 ? ' gain' : '');
       eff.textContent = (effect > 0 ? '+' : effect < 0 ? '−' : '') + Math.abs(effect).toLocaleString('en-US');
@@ -253,14 +254,14 @@ function initCalc(root) {
       const res = computeResults(cfg.results, values);
       for (const r of res) {
         const o = $(`[data-out="${r.id}"]`, root), m = $(`[data-margin="${r.id}"]`, root);
-        o.textContent = fmt(r.value);
-        o.classList.toggle('loss', r.value < 0);
+        o.textContent = r.display;
+        o.classList.toggle('loss', r.value !== null && r.value < 0);
         if (m) {
           m.textContent = fmtPct(r.margin);
           m.classList.toggle('loss', r.margin !== null && r.margin < 0);
         }
       }
-      total = res.at(-1).value;
+      total = res.at(-1).value ?? 0;
     } else {
       out.textContent = fmt(total);
       out.classList.toggle('loss', total < 0);

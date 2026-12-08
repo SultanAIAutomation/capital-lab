@@ -103,7 +103,7 @@ function renderCalcResults(calc) {
     </tr>`).join('');
   return `<div class="calc-results" aria-live="polite">
     <div class="table-wrap"><table class="lab-table calc-table">
-      <thead><tr><th scope="col">المستوى</th><th scope="col" class="num">المبلغ</th>${hasMargin ? `<th scope="col" class="num" title="من ${esc(marginBase(calc.results[0]))}">الهامش</th>` : ''}</tr></thead>
+      <thead><tr><th scope="col">المستوى</th><th scope="col" class="num">${calc.results.some((r) => r.num) ? 'القيمة' : 'المبلغ'}</th>${hasMargin ? `<th scope="col" class="num" title="من ${esc(marginBase(calc.results[0]))}">الهامش</th>` : ''}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <p class="calc-result-why"></p>
@@ -113,7 +113,7 @@ function renderCalcResults(calc) {
 function renderCalc(calc) {
   const rows = calc.fields.map((f) => `
       <div class="calc-row" data-field="${esc(f.id)}">
-        <label for="calc-${esc(f.id)}"><span class="calc-op" aria-hidden="true">${f.sign > 0 ? '+' : '−'}</span> ${esc(f.label)} <span class="calc-en">${esc(f.en)}</span></label>
+        <label for="calc-${esc(f.id)}">${f.sign === 0 ? '' : `<span class="calc-op" aria-hidden="true">${f.sign > 0 ? '+' : '−'}</span> `}${esc(f.label)} <span class="calc-en">${esc(f.en)}</span></label>
         <input id="calc-${esc(f.id)}" class="calc-input" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(Number(f.value).toLocaleString('en-US'))}">
         <p class="calc-why" data-why="${esc(f.id)}"></p>
       </div>`).join('');
