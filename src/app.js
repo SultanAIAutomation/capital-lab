@@ -255,8 +255,10 @@ function initCalc(root) {
         const o = $(`[data-out="${r.id}"]`, root), m = $(`[data-margin="${r.id}"]`, root);
         o.textContent = fmt(r.value);
         o.classList.toggle('loss', r.value < 0);
-        m.textContent = fmtPct(r.margin);
-        m.classList.toggle('loss', r.margin !== null && r.margin < 0);
+        if (m) {
+          m.textContent = fmtPct(r.margin);
+          m.classList.toggle('loss', r.margin !== null && r.margin < 0);
+        }
       }
       total = res.at(-1).value;
     } else {

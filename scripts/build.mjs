@@ -94,15 +94,16 @@ const TAGS = {
 // مستويات متعددة (مفتاح results اختياري): جدول نتائج بهوامشها، والأخيرة هي النتيجة الرئيسية
 function renderCalcResults(calc) {
   const marginBase = (r) => calc.fields.find((f) => f.id === r.marginOf)?.label ?? '';
+  const hasMargin = calc.results.some((r) => r.marginOf);
   const rows = calc.results.map((r, i) => `
     <tr class="calc-level${i === calc.results.length - 1 ? ' is-key' : ''}" data-result="${esc(r.id)}">
       <th scope="row">${esc(r.label)}${r.en ? ` <span class="calc-en">${esc(r.en)}</span>` : ''}</th>
       <td class="num"><output class="calc-out num" data-out="${esc(r.id)}"></output></td>
-      <td class="num"><span class="calc-margin num" data-margin="${esc(r.id)}"></span></td>
+      ${hasMargin ? `<td class="num"><span class="calc-margin num" data-margin="${esc(r.id)}"></span></td>` : ''}
     </tr>`).join('');
   return `<div class="calc-results" aria-live="polite">
     <div class="table-wrap"><table class="lab-table calc-table">
-      <thead><tr><th scope="col">المستوى</th><th scope="col" class="num">المبلغ</th><th scope="col" class="num" title="من ${esc(marginBase(calc.results[0]))}">الهامش</th></tr></thead>
+      <thead><tr><th scope="col">المستوى</th><th scope="col" class="num">المبلغ</th>${hasMargin ? `<th scope="col" class="num" title="من ${esc(marginBase(calc.results[0]))}">الهامش</th>` : ''}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <p class="calc-result-why"></p>

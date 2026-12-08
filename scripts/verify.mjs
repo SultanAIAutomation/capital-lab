@@ -101,6 +101,7 @@ const { compute, computeResults, fmt, fmtPct, parseNum } = await import(pathToFi
 const EXPECT = {
   '01': { total: '(160,000)' },
   '02': { gross: ['4,260,000', '19.8%'], ebit: ['829,600', '3.9%'], ebitda: ['1,129,600', '5.2%'], net: ['519,600', '2.4%'] },
+  '03': { ocf: ['(670,400)', '—'], change: ['(870,400)', '—'], cash: ['329,600', '—'], fcf: ['(1,570,400)', '—'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
