@@ -27,8 +27,11 @@ export function compute(fields, values) {
 /**
  * مستويات متعددة (اختيارية في ملف الحاسبة). نوعان من النتائج:
  * - مجموع: terms = {id: إشارة}، والنتيجة مجموع الحقول بإشاراتها، وهامشها = النتيجة ÷ الحقل marginOf × 100.
- * - نسبة: num و den، كل منهما {id: إشارة}، والنتيجة = مجموع البسط ÷ مجموع المقام،
- *   وformat = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين عشريتين). المقام صفر يعطي null.
+ * - نسبة: num و den، كل منهما {id: إشارة}، والنتيجة = مجموع البسط ÷ مجموع المقام × scale (افتراضياً 1)،
+ *   وformat = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين عشريتين) أو "days" (أيام، بخانة واحدة).
+ *   المقام صفر يعطي null.
+ * - تجميع نتائج: of = {معرّف نتيجة سابقة: إشارة}، مثل دورة النقد = أيام التحصيل + أيام المخزون − أيام السداد.
+ *   إن كانت أي نتيجة داخلة فيه null فالنتيجة null.
  * يعيد [{id, value, margin, display}]: display النص المعروض للنتيجة، و margin = null إن لم يوجد هامش.
  */
 export function computeResults(results, values) {
@@ -36,25 +39,33 @@ export function computeResults(results, values) {
     const v = values[id];
     return s + sign * (Number.isFinite(v) ? v : 0);
   }, 0);
+  const done = {};
   return results.map((r) => {
-    if (r.num && r.den) {
+    let out;
+    if (r.of) {
+      const parts = Object.entries(r.of).map(([id, sign]) => (done[id] == null ? null : sign * done[id]));
+      const value = parts.includes(null) ? null : parts.reduce((a, b) => a + b, 0);
+      out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
+    } else if (r.num && r.den) {
       const d = sum(r.den);
-      const q = d !== 0 ? sum(r.num) / d : null;
+      const q = d !== 0 ? (sum(r.num) / d) * (r.scale ?? 1) : null;
       const value = q === null ? null : r.format === 'pct' ? q * 100 : q;
-      return { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
+      out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
     }
+    if (out) { done[r.id] = out.value; return out; }
     const value = sum(r.terms);
     const base = r.marginOf ? values[r.marginOf] : NaN;
     const margin = Number.isFinite(base) && base !== 0 ? (value / base) * 100 : null;
+    done[r.id] = value;
     return { id: r.id, value, margin, display: fmt(value) };
   });
 }
 
-/** عرض النسبة: "pct" مثل 15.6% و (2.4%)، و "times" مثل 2.02 و (0.50). null يعرض شرطة. */
+/** عرض النسبة: "pct" مثل 15.6% و (2.4%)، و "times" مثل 2.02 و (0.50)، و "days" مثل 117.2. null يعرض شرطة. */
 export function fmtRatio(v, format) {
   if (v === null || !Number.isFinite(v)) return '—';
   if (format === 'pct') return fmtPct(v);
-  const s = Math.abs(v).toFixed(2);
+  const s = Math.abs(v).toFixed(format === 'days' ? 1 : 2);
   return v < 0 ? `(${s})` : s;
 }
 

@@ -103,6 +103,7 @@ const EXPECT = {
   '02': { gross: ['4,260,000', '19.8%'], ebit: ['829,600', '3.9%'], ebitda: ['1,129,600', '5.2%'], net: ['519,600', '2.4%'] },
   '03': { ocf: ['(670,400)', '—'], change: ['(870,400)', '—'], cash: ['329,600', '—'], fcf: ['(1,570,400)', '—'] },
   '04': { margin: ['2.4%', '—'], turnover: ['2.02', '—'], multiplier: ['3.21', '—'], roa: ['4.9%', '—'], roe: ['15.6%', '—'] },
+  '05': { owc: ['6,500,000', '30.2%'], dso: ['81.3', '—'], dii: ['97.2', '—'], dpo: ['61.3', '—'], oc: ['178.5', '—'], ccc: ['117.2', '—'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
@@ -126,6 +127,14 @@ for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /
   const { fmtRatio } = await import(pathToFileURL(path.join(DIST, 'assets/calc.js')).href);
   const r = computeResults([{ id: 'x', num: { a: 1 }, den: { b: 1 }, format: 'times' }], { a: 5, b: 0 });
   check('الحاسبة: نسبة مقامها صفر تعرض شرطة، و fmtRatio تنسّق المرات والنسب', r[0].value === null && r[0].display === '—' && fmtRatio(2.015, 'times') === '2.02' && fmtRatio(15.6, 'pct') === '15.6%');
+}
+{
+  const r = computeResults([
+    { id: 'a', num: { x: 1 }, den: { y: 1 }, scale: 365, format: 'days' },
+    { id: 'b', num: { x: 1 }, den: { z: 1 }, scale: 365, format: 'days' },
+    { id: 'c', of: { a: 1, b: -1 }, format: 'days' },
+  ], { x: 100, y: 365, z: 0 });
+  check('الحاسبة: أيام بمقياس 365، وتجميع النتائج، ومقام صفر يجعل المجموع شرطة', r[0].display === '100.0' && r[1].display === '—' && r[2].value === null && r[2].display === '—');
 }
 check('الحاسبة: قراءة "300,000" و "(5,000)" و "-5,000"', parseNum('300,000') === 300000 && parseNum('(5,000)') === -5000 && parseNum('-5,000') === -5000);
 
