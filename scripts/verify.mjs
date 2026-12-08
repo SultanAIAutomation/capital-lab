@@ -105,6 +105,7 @@ const EXPECT = {
   '04': { margin: ['2.4%', '—'], turnover: ['2.02', '—'], multiplier: ['3.21', '—'], roa: ['4.9%', '—'], roe: ['15.6%', '—'] },
   '05': { owc: ['6,500,000', '30.2%'], dso: ['81.3', '—'], dii: ['97.2', '—'], dpo: ['61.3', '—'], oc: ['178.5', '—'], ccc: ['117.2', '—'] },
   '06': { cm: ['4,179,600', '19.4%'], ebit: ['829,600', '3.9%'], dol: ['5.04', '—'], be: ['17,264,571', '—'], mos: ['4,275,429', '19.8%'] },
+  '07': { ip: ['2.0%', '—'], pv: ['117,679', '—'], pstar: ['84.3%', '—'], exprev: ['94,143', '—'], ep: ['(5,016)', '—'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
@@ -147,6 +148,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /
   const z = computeResults(cfg, { r: 1000, v: 1000, f: 200 });
   const neg = computeResults(cfg, { r: 1000, v: 1200, f: 200 });
   check('الحاسبة: نتيجة تعتمد على نتيجة سابقة (mul و amount)، وهامش مساهمة صفر أو سالب يجعل التعادل والأمان شرطة', a[1].display === '500' && a[2].display === '500' && fmtPct(a[2].margin) === '50.0%' && z[1].display === '—' && z[2].value === null && z[2].display === '—' && z[2].margin === null && neg[1].display === '—' && neg[2].display === '—');
+}
+{
+  const r = computeResults([
+    { id: 'g', num: { k: 1 }, mul: { t: 1 }, scale: 0.5 },
+    { id: 'v', num: { x: 1 }, den: { '1': 1, g: 1 }, format: 'amount' },
+  ], { k: 2, t: 3, x: 400 });
+  check('الحاسبة: نسبة بلا مقام تعطي حاصل الضرب، والمعرّف الرقمي ثابت (1 + نسبة)', r[0].value === 3 && r[1].display === '100');
 }
 check('الحاسبة: قراءة "300,000" و "(5,000)" و "-5,000"', parseNum('300,000') === 300000 && parseNum('(5,000)') === -5000 && parseNum('-5,000') === -5000);
 

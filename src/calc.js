@@ -27,8 +27,10 @@ export function compute(fields, values) {
 /**
  * مستويات متعددة (اختيارية في ملف الحاسبة). كل معرّف في terms أو num أو den أو mul أو of
  * يُقرأ من الحقول أولاً، ثم من نتيجة سابقة في القائمة نفسها. نتيجة سابقة قيمتها null تجعل ما يعتمد عليها null.
+ * والمعرّف المكتوب رقماً (مثل "1") ثابت بقيمته، لصيغ مثل 1 + الفائدة.
  * - مجموع: terms = {id: إشارة}، والنتيجة مجموعها، وهامشها = النتيجة ÷ الحقل marginOf × 100.
  * - نسبة: num و den، والنتيجة = مجموع البسط ÷ مجموع المقام × scale (افتراضياً 1) × مجموع mul (اختياري).
+ *   den اختياري: غيابه = 1، فتصير النتيجة حاصل ضرب (مثل الاحتمال × القيمة الحالية).
  *   format = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين) أو "days" (أيام، بخانة) أو "amount" (مبلغ مقرّب).
  *   المقام صفر يعطي null، وكذلك المقام السالب إن كان denPositive = true (مثل التعادل بهامش مساهمة سالب).
  * - تجميع نتائج: of = {معرّف نتيجة سابقة: إشارة}، مثل دورة النقد = أيام التحصيل + أيام المخزون − أيام السداد.
@@ -37,6 +39,7 @@ export function compute(fields, values) {
 export function computeResults(results, values) {
   const done = {};
   const pick = (id) => {
+    if (/^-?\d+(\.\d+)?$/.test(id)) return Number(id);
     if (id in values) return Number.isFinite(values[id]) ? values[id] : 0;
     return id in done ? done[id] : 0;
   };
@@ -54,8 +57,8 @@ export function computeResults(results, values) {
     if (r.of) {
       const value = sum(r.of);
       out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
-    } else if (r.num && r.den) {
-      const n = sum(r.num), d = sum(r.den), m = r.mul ? sum(r.mul) : 1;
+    } else if (r.num) {
+      const n = sum(r.num), d = r.den ? sum(r.den) : 1, m = r.mul ? sum(r.mul) : 1;
       const q = n === null || d === null || m === null || d === 0 || (r.denPositive && d < 0) ? null : (n / d) * (r.scale ?? 1) * m;
       const value = q === null ? null : r.format === 'pct' ? q * 100 : r.format === 'amount' ? Math.round(q) : q;
       out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
