@@ -104,6 +104,7 @@ const EXPECT = {
   '03': { ocf: ['(670,400)', '—'], change: ['(870,400)', '—'], cash: ['329,600', '—'], fcf: ['(1,570,400)', '—'] },
   '04': { margin: ['2.4%', '—'], turnover: ['2.02', '—'], multiplier: ['3.21', '—'], roa: ['4.9%', '—'], roe: ['15.6%', '—'] },
   '05': { owc: ['6,500,000', '30.2%'], dso: ['81.3', '—'], dii: ['97.2', '—'], dpo: ['61.3', '—'], oc: ['178.5', '—'], ccc: ['117.2', '—'] },
+  '06': { cm: ['4,179,600', '19.4%'], ebit: ['829,600', '3.9%'], dol: ['5.04', '—'], be: ['17,264,571', '—'], mos: ['4,275,429', '19.8%'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
@@ -135,6 +136,17 @@ for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /
     { id: 'c', of: { a: 1, b: -1 }, format: 'days' },
   ], { x: 100, y: 365, z: 0 });
   check('الحاسبة: أيام بمقياس 365، وتجميع النتائج، ومقام صفر يجعل المجموع شرطة', r[0].display === '100.0' && r[1].display === '—' && r[2].value === null && r[2].display === '—');
+}
+{
+  const cfg = [
+    { id: 'cm', terms: { r: 1, v: -1 } },
+    { id: 'be', num: { f: 1 }, den: { cm: 1 }, mul: { r: 1 }, format: 'amount', denPositive: true },
+    { id: 'mos', terms: { r: 1, be: -1 }, marginOf: 'r' },
+  ];
+  const a = computeResults(cfg, { r: 1000, v: 600, f: 200 });
+  const z = computeResults(cfg, { r: 1000, v: 1000, f: 200 });
+  const neg = computeResults(cfg, { r: 1000, v: 1200, f: 200 });
+  check('الحاسبة: نتيجة تعتمد على نتيجة سابقة (mul و amount)، وهامش مساهمة صفر أو سالب يجعل التعادل والأمان شرطة', a[1].display === '500' && a[2].display === '500' && fmtPct(a[2].margin) === '50.0%' && z[1].display === '—' && z[2].value === null && z[2].display === '—' && z[2].margin === null && neg[1].display === '—' && neg[2].display === '—');
 }
 check('الحاسبة: قراءة "300,000" و "(5,000)" و "-5,000"', parseNum('300,000') === 300000 && parseNum('(5,000)') === -5000 && parseNum('-5,000') === -5000);
 

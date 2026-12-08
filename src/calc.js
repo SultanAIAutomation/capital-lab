@@ -25,46 +25,56 @@ export function compute(fields, values) {
 }
 
 /**
- * مستويات متعددة (اختيارية في ملف الحاسبة). نوعان من النتائج:
- * - مجموع: terms = {id: إشارة}، والنتيجة مجموع الحقول بإشاراتها، وهامشها = النتيجة ÷ الحقل marginOf × 100.
- * - نسبة: num و den، كل منهما {id: إشارة}، والنتيجة = مجموع البسط ÷ مجموع المقام × scale (افتراضياً 1)،
- *   وformat = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين عشريتين) أو "days" (أيام، بخانة واحدة).
- *   المقام صفر يعطي null.
+ * مستويات متعددة (اختيارية في ملف الحاسبة). كل معرّف في terms أو num أو den أو mul أو of
+ * يُقرأ من الحقول أولاً، ثم من نتيجة سابقة في القائمة نفسها. نتيجة سابقة قيمتها null تجعل ما يعتمد عليها null.
+ * - مجموع: terms = {id: إشارة}، والنتيجة مجموعها، وهامشها = النتيجة ÷ الحقل marginOf × 100.
+ * - نسبة: num و den، والنتيجة = مجموع البسط ÷ مجموع المقام × scale (افتراضياً 1) × مجموع mul (اختياري).
+ *   format = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين) أو "days" (أيام، بخانة) أو "amount" (مبلغ مقرّب).
+ *   المقام صفر يعطي null، وكذلك المقام السالب إن كان denPositive = true (مثل التعادل بهامش مساهمة سالب).
  * - تجميع نتائج: of = {معرّف نتيجة سابقة: إشارة}، مثل دورة النقد = أيام التحصيل + أيام المخزون − أيام السداد.
- *   إن كانت أي نتيجة داخلة فيه null فالنتيجة null.
  * يعيد [{id, value, margin, display}]: display النص المعروض للنتيجة، و margin = null إن لم يوجد هامش.
  */
 export function computeResults(results, values) {
-  const sum = (terms) => Object.entries(terms).reduce((s, [id, sign]) => {
-    const v = values[id];
-    return s + sign * (Number.isFinite(v) ? v : 0);
-  }, 0);
   const done = {};
+  const pick = (id) => {
+    if (id in values) return Number.isFinite(values[id]) ? values[id] : 0;
+    return id in done ? done[id] : 0;
+  };
+  const sum = (terms) => {
+    let s = 0;
+    for (const [id, sign] of Object.entries(terms)) {
+      const v = pick(id);
+      if (v === null) return null;
+      s += sign * v;
+    }
+    return s;
+  };
   return results.map((r) => {
     let out;
     if (r.of) {
-      const parts = Object.entries(r.of).map(([id, sign]) => (done[id] == null ? null : sign * done[id]));
-      const value = parts.includes(null) ? null : parts.reduce((a, b) => a + b, 0);
+      const value = sum(r.of);
       out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
     } else if (r.num && r.den) {
-      const d = sum(r.den);
-      const q = d !== 0 ? (sum(r.num) / d) * (r.scale ?? 1) : null;
-      const value = q === null ? null : r.format === 'pct' ? q * 100 : q;
+      const n = sum(r.num), d = sum(r.den), m = r.mul ? sum(r.mul) : 1;
+      const q = n === null || d === null || m === null || d === 0 || (r.denPositive && d < 0) ? null : (n / d) * (r.scale ?? 1) * m;
+      const value = q === null ? null : r.format === 'pct' ? q * 100 : r.format === 'amount' ? Math.round(q) : q;
       out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
+    } else {
+      const value = sum(r.terms);
+      const base = r.marginOf ? values[r.marginOf] : NaN;
+      const margin = value !== null && Number.isFinite(base) && base !== 0 ? (value / base) * 100 : null;
+      out = { id: r.id, value, margin, display: value === null ? '—' : fmt(value) };
     }
-    if (out) { done[r.id] = out.value; return out; }
-    const value = sum(r.terms);
-    const base = r.marginOf ? values[r.marginOf] : NaN;
-    const margin = Number.isFinite(base) && base !== 0 ? (value / base) * 100 : null;
-    done[r.id] = value;
-    return { id: r.id, value, margin, display: fmt(value) };
+    done[r.id] = out.value;
+    return out;
   });
 }
 
-/** عرض النسبة: "pct" مثل 15.6% و (2.4%)، و "times" مثل 2.02 و (0.50)، و "days" مثل 117.2. null يعرض شرطة. */
+/** عرض النسبة: "pct" مثل 15.6% و (2.4%)، و "times" مثل 2.02 و (0.50)، و "days" مثل 117.2، و "amount" مثل 17,264,571. null يعرض شرطة. */
 export function fmtRatio(v, format) {
   if (v === null || !Number.isFinite(v)) return '—';
   if (format === 'pct') return fmtPct(v);
+  if (format === 'amount') return fmt(Math.round(v));
   const s = Math.abs(v).toFixed(format === 'days' ? 1 : 2);
   return v < 0 ? `(${s})` : s;
 }
