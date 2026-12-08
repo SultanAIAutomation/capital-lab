@@ -32,6 +32,7 @@ export function compute(fields, values) {
  * - نسبة: num و den، والنتيجة = مجموع البسط ÷ مجموع المقام × scale (افتراضياً 1) × مجموع mul (اختياري).
  *   den اختياري: غيابه = 1، فتصير النتيجة حاصل ضرب (مثل الاحتمال × القيمة الحالية).
  *   format = "pct" (نسبة مئوية) أو "times" (مرات، بخانتين) أو "days" (أيام، بخانة) أو "amount" (مبلغ مقرّب).
+ *   exact = true مع "amount": تُحفظ القيمة دون تقريب لما يعتمد عليها، ويُقرَّب العرض فقط (لسلاسل الخصم).
  *   المقام صفر يعطي null، وكذلك المقام السالب إن كان denPositive = true (مثل التعادل بهامش مساهمة سالب).
  * - تجميع نتائج: of = {معرّف نتيجة سابقة: إشارة}، مثل دورة النقد = أيام التحصيل + أيام المخزون − أيام السداد.
  * يعيد [{id, value, margin, display}]: display النص المعروض للنتيجة، و margin = null إن لم يوجد هامش.
@@ -60,7 +61,7 @@ export function computeResults(results, values) {
     } else if (r.num) {
       const n = sum(r.num), d = r.den ? sum(r.den) : 1, m = r.mul ? sum(r.mul) : 1;
       const q = n === null || d === null || m === null || d === 0 || (r.denPositive && d < 0) ? null : (n / d) * (r.scale ?? 1) * m;
-      const value = q === null ? null : r.format === 'pct' ? q * 100 : r.format === 'amount' ? Math.round(q) : q;
+      const value = q === null ? null : r.format === 'pct' ? q * 100 : r.format === 'amount' && !r.exact ? Math.round(q) : q;
       out = { id: r.id, value, margin: null, display: fmtRatio(value, r.format) };
     } else {
       const value = sum(r.terms);
