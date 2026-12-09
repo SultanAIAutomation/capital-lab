@@ -113,6 +113,7 @@ const EXPECT = {
   '12': { tv: ['13,843,936', '—'], d: ['0.90', '—'], d2: ['0.81', '—'], d4: ['0.66', '—'], d5: ['0.59', '—'], tvpv: ['8,215,702', '—'], ev: ['11,495,240', '—'], de: ['0.72', '—'], lev: ['2.2%', '—'], re: ['13.2%', '—'], mb: ['1.84', '—'], eq: ['6,670,240', '—'] },
   '13': { fint: ['353,000', '—'], swapnet: ['0', '—'], int: ['397,000', '—'], cov: ['3.08', '—'], need: ['1,191,000', '—'], cap: ['407,920', '—'], brk: ['0.25', '—'], cushion: ['32,760', '—'] },
   '14': { rev: ['732,000', '—'], gp: ['80,000', '—'], deliv: ['10,800', '—'], ar: ['240,658', '—'], fin: ['19,253', '—'], loss: ['29,280', '—'], vpr: ['2.8%', '—'], value: ['20,667', '—'] },
+  '15': { vat: ['45,000', '—'], inv: ['345,000', '—'], pdays: ['32.0', '—'], avg: ['3,945', '—'], cost: ['316', '—'] },
 };
 for (const f of fs.readdirSync(path.join(ROOT, 'content/units')).filter((n) => /^\d{2}\.calc\.json$/.test(n))) {
   const id = f.slice(0, 2);
@@ -187,7 +188,12 @@ check('كل متغير مستخدم معرّف في tokens.css', undef.length ==
 // 9) البناء عام: ملف وحدة جديد (أول رقم غير مستخدم) يُنتج صفحته دون تعديل الكود
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'capital-lab-'));
 fs.cpSync(path.join(ROOT, 'content'), path.join(tmp, 'content'), { recursive: true });
-const freeId = metaUnits.map((m) => m.id).find((i) => !mdFiles.includes(`${i}.md`));
+// إن امتلأت الوحدات كلها، يُضاف إلى نسخة الاختبار وحدة رقمها التالي في units.json
+let freeId = metaUnits.map((m) => m.id).find((i) => !mdFiles.includes(`${i}.md`));
+if (!freeId) {
+  freeId = String(metaUnits.length + 1).padStart(2, '0');
+  fs.writeFileSync(path.join(tmp, 'content/units.json'), JSON.stringify([...metaUnits, { id: freeId, title: 'اختبار', slug: 'اختبار' }], null, 2));
+}
 fs.writeFileSync(path.join(tmp, 'content/units', `${freeId}.md`),
   read(path.join(ROOT, 'content/units/01.md')).replace(/^# .*$/m, `# الوحدة ${Number(freeId)}: اختبار`));
 execFileSync(process.execPath, [path.join(ROOT, 'scripts/build.mjs'), `--content=${path.join(tmp, 'content')}`, `--public=${path.join(ROOT, 'public')}`, `--out=${path.join(tmp, 'dist')}`], { stdio: 'pipe' });
