@@ -70,6 +70,15 @@ body.lab { margin: 0; background: var(--paper); }
   border: 2px solid var(--brand-teal); color: var(--ink) !important; text-decoration: none;
 }
 a.unit-card:hover { background: var(--concept-bg); }
+.capstone-card {
+  display: flex; flex-direction: column; gap: var(--space-1); max-width: 720px;
+  background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6);
+  border: 2px solid var(--brand-teal); color: var(--ink) !important; text-decoration: none; margin-bottom: var(--space-8);
+}
+a.capstone-card:hover { background: var(--concept-bg); }
+.capstone-lead { margin-bottom: var(--space-6); }
+.capstone-stages { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; gap: var(--space-3); }
+.capstone-stage { display: flex; flex-direction: column; gap: var(--space-1); background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-6); border-inline-start: 4px solid var(--brand-teal); }
 .unit-card.is-soon { border: 1px dashed var(--line); background: transparent; }
 .unit-no { font-size: 13px; line-height: 20px; font-weight: 700; color: var(--brand-teal); }
 .is-soon .unit-no { color: var(--ink-muted); }

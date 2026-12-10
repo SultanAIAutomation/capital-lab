@@ -174,6 +174,14 @@ check('الرئيسية: أسماء الوحدات الـ15', metaUnits.every((m
 check('الرئيسية: لوحة التقدّم (مكتملة، متقنة، ساعات)', ['completed', 'mastered', 'hours'].every((k) => home.includes(`data-stat="${k}"`)));
 function count(s, re) { return (s.match(re) || []).length; }
 
+// 7ب) مشروع التخرج
+const cpPage = path.join(DIST, 'capstone/index.html');
+check('مشروع التخرج: الصفحة موجودة ورابطها في الرئيسية', fs.existsSync(cpPage) && home.includes('href="capstone/"'));
+const cpHtml = fs.existsSync(cpPage) ? read(cpPage) : '';
+check('مشروع التخرج: تنزيل النموذج والدليل أعلى الصفحة وأسفلها، والملفان موجودان',
+  ['capstone-model.xlsx', 'capstone-guide.pdf'].every((f) => count(cpHtml, new RegExp(`href="${f.replace('.', '\\.')}"`, 'g')) === 2 && fs.existsSync(path.join(DIST, 'capstone', f))));
+check('مشروع التخرج: المراحل التسع', count(cpHtml, /class="capstone-stage"/g) === 9);
+
 // 8) الهوية: لا ألوان خارج tokens.json
 const siteCss = read(path.join(ROOT, 'src/site.css'));
 check('site.css: لا ألوان مكتوبة (hex/rgb/hsl)', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(siteCss));

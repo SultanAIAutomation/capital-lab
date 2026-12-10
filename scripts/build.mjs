@@ -368,7 +368,7 @@ ${downloads(u, 'bottom')}`;
   });
 }
 
-function homePage(units) {
+function homePage(units, cp) {
   const open = units.filter((u) => u.open);
   const cards = units.map((u) => {
     const no = `<span class="unit-no">الوحدة ${Number(u.id)}</span>`;
@@ -396,9 +396,41 @@ function homePage(units) {
 <section aria-labelledby="units-title">
   <h2 id="units-title">الوحدات</h2>
   <ol class="units">${cards}</ol>
-</section>`;
+</section>${cp ? `
+<section aria-labelledby="cp-title">
+  <h2 id="cp-title">مشروع التخرج</h2>
+  <a class="capstone-card" href="capstone/"><span class="unit-title">${esc(cp.title)}</span><span class="unit-meta">${esc(cp.lead)}</span></a>
+</section>` : ''}`;
   const data = `<script type="application/json" id="units-data">${JSON.stringify(open.map((u) => ({ id: u.id, hours: u.hours, exCount: u.exCount })))}</script>`;
   return page({ title: 'مختبر رأس المال والقرار', base: '', bodyAttrs: 'data-page="home"', main, data });
+}
+
+// ---------- مشروع التخرج ----------
+const CP_FILES = [
+  ['capstone-model.xlsx', 'نموذج-موزع-المدينة.xlsx', 'تنزيل النموذج Excel'],
+  ['capstone-guide.pdf', 'مشروع-التخرج-الدليل-الكامل.pdf', 'تنزيل الدليل الكامل PDF'],
+];
+
+function capstonePage(cp) {
+  const dl = (pos) => `<div class="downloads downloads-${pos}">${CP_FILES.map(([f, name, label]) =>
+    `<a class="lab-download" href="${f}" download="${esc(name)}">${ICON}${label}</a>`).join('')}</div>`;
+  const stages = cp.stages.map((s, i) => `<li class="capstone-stage"><span class="unit-no">المرحلة ${i + 1}</span>`
+    + `<span class="unit-title">${esc(s.title)}</span><span class="unit-meta">${esc(s.desc)}</span></li>`).join('\n');
+  const main = `
+<nav class="crumbs" aria-label="مسار التنقل"><a href="../">الرئيسية</a> <span aria-hidden="true">/</span> مشروع التخرج</nav>
+<h1 class="t-display">${esc(cp.title)}</h1>
+<p class="lead capstone-lead">${esc(cp.lead)}</p>
+${dl('top')}
+<section aria-labelledby="cp-stages">
+  <h2 id="cp-stages">المراحل التسع</h2>
+  <ol class="capstone-stages">${stages}</ol>
+</section>
+<section aria-labelledby="cp-howto">
+  <h2 id="cp-howto">كيف تستعمل الملف؟</h2>
+  <p>${esc(cp.howto)}</p>
+</section>
+${dl('bottom')}`;
+  return page({ title: `${cp.title} · مختبر رأس المال والقرار`, base: '../', bodyAttrs: 'data-page="capstone"', main });
 }
 
 // ---------- tokens.css ----------
@@ -443,7 +475,15 @@ function main() {
     return u;
   });
 
-  write(path.join(OUT, 'index.html'), homePage(units));
+  const cpFile = path.join(CONTENT, 'capstone.json');
+  const cp = fs.existsSync(cpFile) ? JSON.parse(read(cpFile)) : null;
+  if (cp) {
+    write(path.join(OUT, 'capstone', 'index.html'), capstonePage(cp));
+    const cpPub = path.join(PUBLIC, 'capstone');
+    if (fs.existsSync(cpPub)) fs.cpSync(cpPub, path.join(OUT, 'capstone'), { recursive: true });
+    console.log('مشروع التخرج: الصفحة مبنية');
+  }
+  write(path.join(OUT, 'index.html'), homePage(units, cp));
   write(path.join(OUT, 'assets/tokens.css'), tokensCss());
   fs.copyFileSync(path.join(ROOT, 'design/lesson-blocks.css'), path.join(OUT, 'assets/lesson-blocks.css'));
   for (const f of ['site.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, 'assets', f));
