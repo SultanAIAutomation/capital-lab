@@ -368,7 +368,7 @@ ${downloads(u, 'bottom')}`;
   });
 }
 
-function homePage(units, cp) {
+function homePage(units, cp, oc) {
   const open = units.filter((u) => u.open);
   const cards = units.map((u) => {
     const no = `<span class="unit-no">الوحدة ${Number(u.id)}</span>`;
@@ -384,7 +384,7 @@ function homePage(units, cp) {
   <p class="eyebrow">منهج مالية الشركات في ${units.length} وحدة</p>
   <h1 class="t-display">مختبر رأس المال والقرار</h1>
   <p class="lead">افهم المفهوم، وتذكّره، وطبّقه على قرار حقيقي. لكل وحدة درس تفاعلي، وملف PDF للقراءة والتنزيل.</p>
-</section>
+</section>${oc ? outcomesSection(open, cp, oc) : ''}
 <section class="dashboard" aria-labelledby="dash-title">
   <h2 id="dash-title">تقدّمك</h2>
   <div class="stats">
@@ -403,6 +403,26 @@ function homePage(units, cp) {
 </section>` : ''}`;
   const data = `<script type="application/json" id="units-data">${JSON.stringify(open.map((u) => ({ id: u.id, hours: u.hours, exCount: u.exCount })))}</script>`;
   return page({ title: 'مختبر رأس المال والقرار', base: '', bodyAttrs: 'data-page="home"', main, data });
+}
+
+// ---------- ماذا تخرج به (الرئيسية) ----------
+function outcomesSection(open, cp, oc) {
+  const stats = [
+    [open.length, 'وحدة'],
+    [open.reduce((s, u) => s + u.hours, 0), 'ساعة تقديرية'],
+    [open.reduce((s, u) => s + (u.exCount || 0), 0), 'سؤال تمرين'],
+    [open.length, 'حالة قرار'],
+    ...(cp ? [[cp.stages.length, 'مراحل مشروع التخرج']] : []),
+  ].map(([v, l]) => `<div class="oc-stat"><span class="oc-num" data-oc-num>${v}</span><span class="oc-label">${l}</span></div>`).join('');
+  const cards = oc.cards.map((c) => `<li class="oc-card"><span class="oc-units">${esc(c.units)}</span>`
+    + `<span class="oc-title">${esc(c.title)}</span><span class="oc-text">${esc(c.text)}</span></li>`).join('\n');
+  return `
+<section class="outcomes" aria-labelledby="oc-title">
+  <div class="oc-stats">${stats}</div>
+  <h2 id="oc-title">${esc(oc.title)}</h2>
+  <ul class="oc-cards">${cards}</ul>
+  <p class="oc-method">${esc(oc.method)}</p>
+</section>`;
 }
 
 // ---------- مشروع التخرج ----------
@@ -483,7 +503,9 @@ function main() {
     if (fs.existsSync(cpPub)) fs.cpSync(cpPub, path.join(OUT, 'capstone'), { recursive: true });
     console.log('مشروع التخرج: الصفحة مبنية');
   }
-  write(path.join(OUT, 'index.html'), homePage(units, cp));
+  const ocFile = path.join(CONTENT, 'outcomes.json');
+  const oc = fs.existsSync(ocFile) ? JSON.parse(read(ocFile)) : null;
+  write(path.join(OUT, 'index.html'), homePage(units, cp, oc));
   write(path.join(OUT, 'assets/tokens.css'), tokensCss());
   fs.copyFileSync(path.join(ROOT, 'design/lesson-blocks.css'), path.join(OUT, 'assets/lesson-blocks.css'));
   for (const f of ['site.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, 'assets', f));

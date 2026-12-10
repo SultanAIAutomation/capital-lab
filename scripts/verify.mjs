@@ -182,6 +182,11 @@ check('مشروع التخرج: تنزيل النموذج والدليل أعل�
   ['capstone-model.xlsx', 'capstone-guide.pdf'].every((f) => count(cpHtml, new RegExp(`href="${f.replace('.', '\\.')}"`, 'g')) === 2 && fs.existsSync(path.join(DIST, 'capstone', f))));
 check('مشروع التخرج: المراحل التسع', count(cpHtml, /class="capstone-stage"/g) === 9);
 
+// 7ج) ماذا تخرج به (الرئيسية)
+check('الرئيسية: قسم «ماذا تخرج به» بخمس بطاقات قدرة', count(home, /class="oc-card"/g) === 5);
+const ocNums = [...home.matchAll(/data-oc-num>(?:<span class="num">)?(\d+)</g)].map((m) => Number(m[1]));
+check('الرئيسية: أرقام القسم (15 وحدة، و73 ساعة، و96 سؤالاً، و15 حالة قرار، و9 مراحل)', JSON.stringify(ocNums) === JSON.stringify([15, 73, 96, 15, 9]));
+
 // 8) الهوية: لا ألوان خارج tokens.json
 const siteCss = read(path.join(ROOT, 'src/site.css'));
 check('site.css: لا ألوان مكتوبة (hex/rgb/hsl)', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(siteCss));
