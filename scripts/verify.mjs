@@ -184,6 +184,8 @@ check('مشروع التخرج: المراحل التسع', count(cpHtml, /class
 
 // 7ج) ماذا تخرج به (الرئيسية)
 check('الرئيسية: قسم «ماذا تخرج به» بخمس بطاقات قدرة', count(home, /class="oc-card"/g) === 5);
+check('الرئيسية: شريط التقدم بخمس عشرة خانة في أربعة مسارات', count(home, /class="pb-c"/g) === 15 && count(home, /class="pb-grp"/g) === 4
+  && ['الفهم', 'الإدارة', 'القيادة', 'التطبيق'].every((t) => home.includes(`<span class="pb-gl">${t}</span>`)));
 const ocNums = [...home.matchAll(/data-oc-num>(?:<span class="num">)?(\d+)</g)].map((m) => Number(m[1]));
 check('الرئيسية: أرقام القسم (15 وحدة، و73 ساعة، و96 سؤالاً، و15 حالة قرار، و9 مراحل)', JSON.stringify(ocNums) === JSON.stringify([15, 73, 96, 15, 9]));
 

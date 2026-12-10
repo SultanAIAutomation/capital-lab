@@ -114,10 +114,21 @@ function initHome() {
     if (m) mastered++;
     const cb = $(`[data-card="${meta.id}"][data-badge="completed"]`); if (cb) cb.hidden = !c;
     const mb = $(`[data-card="${meta.id}"][data-badge="mastered"]`); if (mb) mb.hidden = !m;
+    const cell = $(`[data-pb="${meta.id}"]`);
+    if (cell) {
+      cell.classList.toggle('is-mastered', m);
+      cell.classList.toggle('is-completed', c && !m);
+      const status = m ? 'متقنة' : (c ? 'مكتملة' : 'لم تُنجز');
+      cell.setAttribute('aria-label', `${cell.dataset.label} · ${status}`);
+      cell.title = `${cell.dataset.label} · ${status}`;
+    }
   }
   $('[data-stat="completed"]').textContent = completed;
   $('[data-stat="mastered"]').textContent = mastered;
   $('[data-stat="hours"]').textContent = hours;
+  const pbM = $('[data-stat="pb-mastered"]'), pbP = $('[data-stat="pb-pct"]');
+  if (pbM) pbM.textContent = mastered;
+  if (pbP) pbP.textContent = units.length ? Math.round(mastered / units.length * 100) : 0;
 }
 
 // ---------- صفحة الوحدة ----------

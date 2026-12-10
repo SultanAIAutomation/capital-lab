@@ -272,7 +272,9 @@ function buildUnit(file, id, calc) {
   const hoursM = /الزمن المتوقع\s*\|\s*([^|(]+)/.exec(text);
   const hoursText = hoursM ? hoursM[1].trim() : '';
   const hours = hoursM ? parseFloat(hoursM[1]) || 0 : 0;
-  return { fullTitle, html: processTables(out.join('\n')), exCount: ctx.exCount, hours, hoursText };
+  const trackM = /\|\s*المسار\s*\|\s*([^|]+)\|/.exec(text);
+  const track = trackM ? trackM[1].split(':').pop().trim() : '';
+  return { fullTitle, html: processTables(out.join('\n')), exCount: ctx.exCount, hours, hoursText, track };
 }
 
 // ---------- القوالب ----------
@@ -391,7 +393,7 @@ function homePage(units, cp, oc) {
     <div class="stat"><span class="stat-value"><span data-stat="completed">0</span> <span class="stat-of">من ${units.length}</span></span><span class="stat-label">وحدات مكتملة</span></div>
     <div class="stat"><span class="stat-value"><span data-stat="mastered">0</span> <span class="stat-of">من ${units.length}</span></span><span class="stat-label">وحدات متقنة</span></div>
     <div class="stat"><span class="stat-value"><span data-stat="hours">0</span> <span class="stat-of">من ${totalHours}</span></span><span class="stat-label">ساعات تقديرية أنجزتها من الوحدات المتاحة</span></div>
-  </div>
+  </div>${progressBar(open)}
 </section>
 <section aria-labelledby="units-title">
   <h2 id="units-title">الوحدات</h2>
@@ -403,6 +405,26 @@ function homePage(units, cp, oc) {
 </section>` : ''}`;
   const data = `<script type="application/json" id="units-data">${JSON.stringify(open.map((u) => ({ id: u.id, hours: u.hours, exCount: u.exCount })))}</script>`;
   return page({ title: 'مختبر رأس المال والقرار', base: '', bodyAttrs: 'data-page="home"', main, data });
+}
+
+// ---------- شريط التقدم (الرئيسية) ----------
+function progressBar(open) {
+  const groups = [];
+  for (const u of open) {
+    const last = groups[groups.length - 1];
+    if (last && last.track === u.track) last.units.push(u); else groups.push({ track: u.track, units: [u] });
+  }
+  const grp = groups.map((g) => `<div class="pb-grp" style="flex: ${g.units.length}"><div class="pb-cells">`
+    + g.units.map((u) => {
+      const label = `الوحدة ${Number(u.id)}: ${esc(u.title)}`;
+      return `<a class="pb-c" href="units/${u.id}/" data-pb="${u.id}" data-label="${label}" title="${label}" aria-label="${label} · لم تُنجز"></a>`;
+    }).join('') + `</div><span class="pb-gl">${esc(g.track)}</span></div>`).join('');
+  return `
+  <div class="progress-bar">
+    <p class="pb-line">الإتقان: <span data-stat="pb-mastered">0</span> من ${open.length} وحدة (<span data-stat="pb-pct">0</span>%)</p>
+    <div class="pb-row">${grp}</div>
+    <div class="pb-key"><span><span class="pb-sw is-mastered"></span>متقنة</span><span><span class="pb-sw is-completed"></span>مكتملة</span><span><span class="pb-sw"></span>لم تُنجز</span></div>
+  </div>`;
 }
 
 // ---------- ماذا تخرج به (الرئيسية) ----------
