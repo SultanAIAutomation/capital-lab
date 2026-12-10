@@ -63,7 +63,7 @@ body.lab { margin: 0; background: var(--paper); }
 .stat-value { font-size: 28px; line-height: 40px; font-weight: 700; color: var(--brand-navy); }
 .stat-label { font-size: 15px; line-height: 24px; color: var(--ink-muted); }
 
-.units { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-4); }
+.units { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-4); }
 .unit-card {
   display: flex; flex-direction: column; gap: var(--space-1); height: 100%;
   background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6);
@@ -97,7 +97,7 @@ a.unit-card:hover { background: var(--concept-bg); }
 .oc-method { font-size: 15px; line-height: 26px; color: var(--ink-muted); max-width: 72ch; }
 @media (max-width: 760px) { .oc-stats { grid-template-columns: repeat(2, 1fr); } .oc-stat:last-child { grid-column: 1 / -1; } }
 .capstone-card {
-  display: flex; flex-direction: column; gap: var(--space-1); max-width: 720px;
+  display: flex; flex-direction: column; gap: var(--space-1);
   background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6);
   border: 2px solid var(--brand-teal); color: var(--ink) !important; text-decoration: none; margin-bottom: var(--space-8);
 }

@@ -184,6 +184,15 @@ check('مشروع التخرج: المراحل التسع', count(cpHtml, /class
 
 // 7ج) ماذا تخرج به (الرئيسية)
 check('الرئيسية: قسم «ماذا تخرج به» بخمس بطاقات قدرة', count(home, /class="oc-card"/g) === 5);
+{
+  const order = ['class="hero"', 'class="dashboard"', 'id="units-title"', 'id="cp-title"', 'class="outcomes"'].map((m) => home.indexOf(m));
+  check('الرئيسية: الترتيب (المقدمة، ثم تقدّمك، ثم الوحدات، ثم مشروع التخرج، ثم ماذا تخرج به)', order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1])));
+}
+{
+  const refs = [...home.matchAll(/assets\/(tokens\.css|lesson-blocks\.css|site\.css|app\.js)\?v=([0-9a-f]{8})"/g)];
+  const appJs = read(path.join(DIST, 'assets/app.js'));
+  check('رمز الإصدار في روابط الملفات الأربعة وفي استيراد calc.js', refs.length === 4 && /from '\.\/calc\.js\?v=[0-9a-f]{8}';/.test(appJs));
+}
 check('الرئيسية: شريط التقدم بخمس عشرة خانة في أربعة مسارات', count(home, /class="pb-c"/g) === 15 && count(home, /class="pb-grp"/g) === 4
   && ['الفهم', 'الإدارة', 'القيادة', 'التطبيق'].every((t) => home.includes(`<span class="pb-gl">${t}</span>`)));
 const ocNums = [...home.matchAll(/data-oc-num>(?:<span class="num">)?(\d+)</g)].map((m) => Number(m[1]));

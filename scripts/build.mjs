@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { marked } from 'marked';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -303,10 +304,10 @@ function page({ title, base, bodyAttrs, main, data = '' }) {
 <title>${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${base}assets/tokens.css">
-<link rel="stylesheet" href="${base}assets/lesson-blocks.css">
-<link rel="stylesheet" href="${base}assets/site.css">
-<script type="module" src="${base}assets/app.js"></script>
+<link rel="stylesheet" href="${base}assets/tokens.css?v=${VER['tokens.css']}">
+<link rel="stylesheet" href="${base}assets/lesson-blocks.css?v=${VER['lesson-blocks.css']}">
+<link rel="stylesheet" href="${base}assets/site.css?v=${VER['site.css']}">
+<script type="module" src="${base}assets/app.js?v=${VER['app.js']}"></script>
 </head>
 <body class="lab" ${bodyAttrs}>${body}${data}
 </body>
@@ -386,7 +387,7 @@ function homePage(units, cp, oc) {
   <p class="eyebrow">منهج مالية الشركات في ${units.length} وحدة</p>
   <h1 class="t-display">مختبر رأس المال والقرار</h1>
   <p class="lead">افهم المفهوم، وتذكّره، وطبّقه على قرار حقيقي. لكل وحدة درس تفاعلي، وملف PDF للقراءة والتنزيل.</p>
-</section>${oc ? outcomesSection(open, cp, oc) : ''}
+</section>
 <section class="dashboard" aria-labelledby="dash-title">
   <h2 id="dash-title">تقدّمك</h2>
   <div class="stats">
@@ -402,7 +403,7 @@ function homePage(units, cp, oc) {
 <section aria-labelledby="cp-title">
   <h2 id="cp-title">مشروع التخرج</h2>
   <a class="capstone-card" href="capstone/"><span class="unit-title">${esc(cp.title)}</span><span class="unit-meta">${esc(cp.lead)}</span></a>
-</section>` : ''}`;
+</section>` : ''}${oc ? outcomesSection(open, cp, oc) : ''}`;
   const data = `<script type="application/json" id="units-data">${JSON.stringify(open.map((u) => ({ id: u.id, hours: u.hours, exCount: u.exCount })))}</script>`;
   return page({ title: 'مختبر رأس المال والقرار', base: '', bodyAttrs: 'data-page="home"', main, data });
 }
@@ -440,8 +441,8 @@ function outcomesSection(open, cp, oc) {
     + `<span class="oc-title">${esc(c.title)}</span><span class="oc-text">${esc(c.text)}</span></li>`).join('\n');
   return `
 <section class="outcomes" aria-labelledby="oc-title">
-  <div class="oc-stats">${stats}</div>
   <h2 id="oc-title">${esc(oc.title)}</h2>
+  <div class="oc-stats">${stats}</div>
   <ul class="oc-cards">${cards}</ul>
   <p class="oc-method">${esc(oc.method)}</p>
 </section>`;
@@ -491,8 +492,21 @@ function tokensCss() {
 }
 
 // ---------- البناء ----------
+// ---------- رمز الإصدار في روابط الملفات ----------
+// يتغير مع محتوى الملف، فيجلب المتصفح والخادم النسخة الجديدة بعد كل نشر
+const VER = {};
+const hash8 = (s) => createHash('sha256').update(s).digest('hex').slice(0, 8);
+function computeVersions() {
+  VER['tokens.css'] = hash8(tokensCss());
+  VER['lesson-blocks.css'] = hash8(read(path.join(ROOT, 'design/lesson-blocks.css')));
+  VER['site.css'] = hash8(read(path.join(ROOT, 'src/site.css')));
+  VER['calc.js'] = hash8(read(path.join(ROOT, 'src/calc.js')));
+  VER['app.js'] = hash8(read(path.join(ROOT, 'src/app.js')) + VER['calc.js']);
+}
+
 function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
+  computeVersions();
   const meta = JSON.parse(read(path.join(CONTENT, 'units.json')));
   const unitsDir = path.join(CONTENT, 'units');
   const files = fs.readdirSync(unitsDir).filter((f) => /^\d{2}\.md$/.test(f)).sort();
@@ -530,7 +544,8 @@ function main() {
   write(path.join(OUT, 'index.html'), homePage(units, cp, oc));
   write(path.join(OUT, 'assets/tokens.css'), tokensCss());
   fs.copyFileSync(path.join(ROOT, 'design/lesson-blocks.css'), path.join(OUT, 'assets/lesson-blocks.css'));
-  for (const f of ['site.css', 'app.js', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, 'assets', f));
+  for (const f of ['site.css', 'calc.js']) fs.copyFileSync(path.join(ROOT, 'src', f), path.join(OUT, 'assets', f));
+  write(path.join(OUT, 'assets/app.js'), read(path.join(ROOT, 'src/app.js')).replace("from './calc.js';", `from './calc.js?v=${VER['calc.js']}';`));
   write(path.join(OUT, '.nojekyll'), '');
   console.log(`تم البناء: ${units.filter((u) => u.open).length} وحدة مفتوحة من ${units.length} ← ${OUT}`);
 }
