@@ -1,5 +1,12 @@
 """يبني ملف PDF لوحدة من وثيقتها المرجعية بهوية مختبر رأس المال والقرار.
 الاستخدام: python3 build_pdf.py <unit.md> <out.pdf> <unit_no>
+
+التجهيز مرة واحدة في كل جلسة (الخطوط من npm، ومكتبة markdown):
+  mkdir -p /home/claude/fonts && cd /home/claude/fonts
+  npm pack @fontsource/ibm-plex-sans-arabic @fontsource/ibm-plex-mono
+  for f in *.tgz; do tar xzf $f && mv package ${f%.tgz}; done
+  pip install --break-system-packages markdown
+يحتاج google-chrome للطباعة إلى PDF.
 """
 import re, sys, html, base64, subprocess, pathlib, markdown
 
@@ -15,8 +22,8 @@ ar = FONTS / 'fontsource-ibm-plex-sans-arabic-5.2.5/files' if (FONTS / 'fontsour
 mo = next(FONTS.glob('*mono*/files'))
 faces = ''.join(
     [font_face('Plex Arabic', ar / f'ibm-plex-sans-arabic-arabic-{w}-normal.woff2', w) for w in (400, 600, 700)] +
-    [font_face('Plex Arabic', ar / f'ibm-plex-sans-arabic-latin-{w}-normal.woff2', w) for w in (400, 600)] +
-    [font_face('Plex Mono', mo / f'ibm-plex-mono-latin-{w}-normal.woff2', w) for w in (400, 500)])
+    [font_face('Plex Arabic', ar / f'ibm-plex-sans-arabic-latin-{w}-normal.woff2', w) for w in (400, 600, 700)] +
+    [font_face('Plex Mono', mo / f'ibm-plex-mono-latin-{w}-normal.woff2', w) for w in (400, 500, 600, 700)])
 
 def md(s):
     ls=s.split('\n'); o=[]
@@ -64,6 +71,9 @@ body = '\n'.join(out)
 title_m = re.search(r'<h1>(.*?)</h1>', body)
 full_title = title_m.group(1); body = body.replace(title_m.group(0), '', 1)
 short_title = full_title.split(':', 1)[1].strip() if ':' in full_title else full_title
+# اسم المسار من جدول «بيانات الوحدة» (مثل «الثاني: الإدارة»)، وإلا فالمسار الأول
+path_m = re.search(r'^\| المسار \| (.+?) \|', text, re.M)
+track = path_m.group(1).strip() if path_m else 'الأول: الفهم'
 
 # فواصل الصفحات: الدرس يبدأ بصفحة، والإجابات بصفحة
 body = body.replace('<h2>الدرس</h2>', '<h2 class="pb">الدرس</h2>')
@@ -73,9 +83,14 @@ body = body.replace('<h2>مثال محلول', '<h2 class="pb">مثال محلو
 # الأرقام في الجداول: اتجاه من اليسار لليمين
 num_re = re.compile(r'<td>((?:<strong>)?\(?[\d,\.]+%?\)?(?:</strong>)?)</td>')
 body = num_re.sub(r'<td class="num">\1</td>', body)
-# عزل النص اللاتيني داخل الجمل العربية حتى لا ينقلب ترتيبه
+# عزل النص اللاتيني داخل الجمل العربية حتى لا ينقلب ترتيبه.
+# النص يُفك ترميزه أولاً (&amp; ← &) ثم يُعاد ترميزه، حتى لا يقطع العزل رمزاً مثل &amp;
+# فيظهر «P&L» مقلوباً «&L;P» (اكتُشف في الوحدة 1، 12 ديسمبر).
+LATIN = re.compile(r"([A-Za-zΔ][A-Za-zΔ0-9&'’ .,/\-]*[A-Za-z0-9])")
 def iso(seg):
-    return re.sub(r"([A-Za-zΔ][A-Za-zΔ0-9&'’ .,/\-]*[A-Za-z0-9])", r'<bdi dir="ltr">\1</bdi>', seg)
+    parts = LATIN.split(html.unescape(seg))
+    return ''.join((f'<bdi dir="ltr">{html.escape(p, quote=False)}</bdi>' if k % 2 else html.escape(p, quote=False))
+                   for k, p in enumerate(parts))
 body = re.sub(r'>([^<]+)<', lambda m: '>' + (iso(m.group(1)) if re.search('[؀-ۿ]', m.group(1)) else m.group(1)) + '<', body)
 
 cover = f'''<section class="cover">
@@ -84,7 +99,7 @@ cover = f'''<section class="cover">
   <div class="lab">مختبر رأس المال والقرار</div>
   <div class="unit">الوحدة {UNIT_NO}</div>
   <h1>{short_title}</h1>
-  <div class="sub">درس للقراءة والمراجعة · المسار الأول: الفهم</div>
+  <div class="sub">درس للقراءة والمراجعة · المسار {track}</div>
  </div>
  <div class="cfoot">سلطان العمري · للتعلم الشخصي · ديسمبر 2026</div>
 </section>'''
@@ -101,6 +116,7 @@ css = faces + f'''
 html {{ direction: rtl; }}
 body {{ margin:0; font-family: 'Plex Arabic', sans-serif; font-size: 11.5pt; line-height: 1.75; color: #1c2430; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 bdi {{ font-family: 'Plex Arabic'; }}
+body::before {{ content: "0123456789 /"; font: 500 8pt 'Plex Mono'; visibility: hidden; position: absolute; top: 0; left: 0; }}  /* يحمّل خط أرقام الصفحات قبل الطباعة */
 .cover {{ height: 297mm; width: 210mm; background: #f7f5f0; position: relative; break-after: page; overflow: hidden; }}
 .band {{ position:absolute; top:0; right:0; left:0; height: 92mm; }}
 .band div {{ position:absolute; top:-6mm; border-radius: 3mm; }}
